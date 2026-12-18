@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>geogrillion</title>
+<meta name="claude:search" content="A minimal geography word game in the style of Krillion with pixel art. Choose one of three runs of seven prompts, such as naming a lake or a country starting with M, and score more points the more obscure your answer is, from 10 for common up to 100 for one in a geogrillion. Spelling suggestions and full answer lists after each run. Light and dark design.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: slim header on top, one centered game column below. */
+:root{--bg:#f6f8f8;--surface:#fff;--ink:#0f1f24;--muted:#5d7178;--line:#dde5e7;--accent:#0a7f8c;--accent-ink:#fff;--gold:#b9770e;--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"DM Sans",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1719;--surface:#142226;--ink:#e8f1f3;--muted:#8fa6ad;--line:#243439;--accent:#3cc3d1;--accent-ink:#06191c;--gold:#f0b44c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1719;--surface:#142226;--ink:#e8f1f3;--muted:#8fa6ad;--line:#243439;--accent:#3cc3d1;--accent-ink:#06191c;--gold:#f0b44c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 16px;border-bottom:1px solid var(--line)}
+header h1{display:flex;align-items:center;gap:10px;margin:0 auto;max-width:520px;font-family:var(--display);font-weight:700;font-size:1.35rem;letter-spacing:-.02em}
+header h1 span{color:var(--accent)}
+</style>
+<header><h1><canvas id="logo" width="16" height="16" aria-hidden="true"></canvas>geo<span>grillion</span></h1></header>
+
+<style>
+main{max-width:520px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:20px}
+section{display:flex;flex-direction:column;gap:20px}
+[hidden]{display:none!important}
+.status{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.status strong{color:var(--ink);font-weight:600}
+.dots{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+.dots li{width:22px;height:4px;border-radius:2px;background:var(--line)}
+.dots li.done{background:var(--accent)}
+.dots li.now{background:var(--ink)}
+.prompt{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,6vw,2.1rem);line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.lead{margin:0;color:var(--muted)}
+form{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+input[type=text]:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:600;padding:12px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.msg{min-height:1.4em;margin:-10px 0 0;font-size:.9rem;color:var(--muted)}
+.fb{padding:16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.fb .pts{font-family:var(--display);font-weight:700;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.fb.top .pts{color:var(--gold)}
+.fb p{margin:0}
+.total{font-family:var(--display);font-weight:700;font-size:3rem;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.total small{font-size:1.1rem;color:var(--muted);font-weight:600;letter-spacing:0}
+.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.list li{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.list li.top .p{color:var(--gold)}
+.list summary{display:grid;grid-template-columns:1fr auto;gap:2px 14px;cursor:pointer;list-style:none}
+.list summary::-webkit-details-marker{display:none}
+.list summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.list .q{grid-column:1;font-size:.85rem;color:var(--muted)}
+.list .a{grid-column:1;font-weight:600;overflow-wrap:anywhere}
+.list .p{grid-column:2;grid-row:1/3;align-self:center;font-variant-numeric:tabular-nums;font-weight:600}
+.tiers{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.tiers div{display:grid;grid-template-columns:3.2rem 1fr;gap:10px}
+.tiers dt{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.tiers dd{margin:0}
+.tiers .you{font-weight:700;color:var(--accent);text-decoration:underline}
+.tiers .t100 dt{color:var(--gold)}
+.hint{margin:0;color:var(--muted);font-size:.85rem}
+canvas{image-rendering:pixelated;display:block}
+#logo{width:32px;height:32px}
+.art{width:112px;height:112px;border:2px solid var(--ink)}
+.sug{padding:4px 10px;margin-left:6px;font-size:.9rem}
+.runs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.run{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;width:100%;text-align:left;padding:14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+.run:hover{border-color:var(--accent)}
+.run canvas{width:64px;height:64px;border:2px solid var(--ink)}
+.run b{display:block;font-family:var(--display);font-size:1.15rem}
+.run span{color:var(--muted);font-size:.9rem;font-weight:500}
+.scale{margin:0;color:var(--muted);font-size:.85rem}
+</style>
+<main>
+  <section id="pick">
+    <h2 class="prompt">Choose a run</h2>
+    <p class="lead">Each run has seven prompts. Give the most obscure answer you can: rarer answers score more, up to 100.</p>
+    <ul class="runs" id="runs"></ul>
+  </section>
+  <div class="status" id="status" hidden>
+    <ul class="dots" id="dots" aria-hidden="true"></ul>
+    <span><span id="step"></span> · Score <strong id="score">0</strong></span>
+  </div>
+  <section id="game" hidden>
+    <canvas id="art" class="art" width="16" height="16" aria-hidden="true"></canvas>
+    <h2 class="prompt" id="prompt"></h2>
+    <form id="form" autocomplete="off">
+      <input type="text" id="answer" placeholder="Your answer" aria-label="Your answer">
+      <button type="submit" id="go">Answer</button>
+      <button type="button" class="ghost" id="skip">Skip</button>
+    </form>
+    <p class="msg" id="msg" role="status"></p>
+    <div class="fb" id="fb" hidden>
+      <div class="pts" id="fb-pts"></div>
+      <p id="fb-text"></p>
+      <button type="button" id="next">Next prompt</button>
+    </div>
+  </section>
+  <section id="end" hidden>
+    <div class="total"><span id="total">0</span> <small>/ 700</small></div>
+    <p class="hint">Open a prompt to see every possible answer and its points.</p>
+    <ol class="list" id="list"></ol>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="again">Play this run again</button>
+      <button type="button" class="ghost" id="other">Choose another run</button>
+    </div>
+  </section>
+  <p class="scale">Common 10 · Familiar 30 · Uncommon 60 · Rare 85 · One in a geogrillion 100</p>
+</main>
+
+<script>
+/* Answer databases. Each prompt lists its accepted answers by point tier, with exactly one 100.
+   "A|B" means A and B are the same answer. "s" picks the pixel scene. */
+const RUNS=[
+{name:"Run 1 · Lands and landmarks",blurb:"Countries, rivers, capitals, mountains and deserts.",prompts:[
+{s:"globe",q:"Name a country that begins with N",t:{
+10:"Nigeria,Netherlands|Holland,Norway,New Zealand",
+30:"Nepal,Namibia,North Korea",
+60:"Nicaragua,North Macedonia",
+85:"Niger",
+100:"Nauru"}},
+{s:"river",q:"Name a river in Africa",strip:/^river | river$/g,t:{
+10:"Nile,Congo",
+30:"Niger,Zambezi,Blue Nile,White Nile",
+60:"Limpopo,Orange,Senegal,Volta",
+85:"Okavango,Ubangi,Kasai,Benue,Gambia,Shebelle,Cuando,Lualaba,Jubba,Sanaga",
+100:"Cunene"}},
+{s:"skyline",q:"Name a capital city that begins with B",t:{
+10:"Berlin,Beijing|Peking,Brasilia,Bangkok,Brussels|Bruxelles,Buenos Aires",
+30:"Bucharest,Budapest,Bogota,Bern|Berne,Baghdad,Beirut,Belgrade",
+60:"Bratislava,Baku,Bamako,Bangui,Bishkek,Brazzaville",
+85:"Banjul,Bridgetown,Belmopan,Bissau,Bloemfontein,Bandar Seri Begawan",
+100:"Basseterre"}},
+{s:"island",q:"Name an island country",t:{
+10:"Japan,Iceland,Madagascar,Cuba,Philippines,Indonesia,Sri Lanka,New Zealand,Ireland,Singapore",
+30:"Jamaica,Cyprus,Malta,Fiji,Bahamas,Haiti,Mauritius,Maldives",
+60:"Barbados,Trinidad and Tobago,Seychelles,Samoa,Tonga,Bahrain",
+85:"Comoros,Cabo Verde|Cape Verde,Palau,Vanuatu,Solomon Islands,Saint Lucia|St Lucia,Grenada,Dominica,Antigua and Barbuda,Kiribati,Nauru,Marshall Islands,Sao Tome and Principe,Micronesia,Saint Vincent and the Grenadines|St Vincent and the Grenadines,Saint Kitts and Nevis|St Kitts and Nevis",
+100:"Tuvalu"}},
+{s:"flag",q:"Name a landlocked country",t:{
+10:"Switzerland,Austria,Nepal",
+30:"Mongolia,Kazakhstan,Czechia|Czech Republic,Hungary,Afghanistan,Bolivia,Paraguay,Ethiopia,Uganda,Zambia,Zimbabwe,Belarus,Serbia,Slovakia,Luxembourg,Laos",
+60:"Mali,Chad,Niger,Botswana,Malawi,Rwanda,Burundi,Burkina Faso,Armenia,Uzbekistan,Kyrgyzstan,Moldova,Bhutan",
+85:"Tajikistan,North Macedonia,Kosovo,Andorra,Vatican City|Vatican|Holy See,South Sudan,Central African Republic,Lesotho,Eswatini|Swaziland,San Marino",
+100:"Liechtenstein"}},
+{s:"mountain",q:"Name a mountain",strip:/^(mount|mt) /g,t:{
+10:"Everest|Chomolungma|Sagarmatha,K2|Godwin-Austen,Kilimanjaro,Mont Blanc,Matterhorn,Fuji",
+30:"Denali|McKinley,Aconcagua,Elbrus,Kangchenjunga,Lhotse,Annapurna,Kenya,Olympus,Etna,Vesuvius,Ararat,Table Mountain",
+60:"Makalu,Cho Oyu,Nanga Parbat,Sinai,Ben Nevis,Snowdon,Cotopaxi,Chimborazo,Aoraki|Cook,Kosciuszko,Rainier,St Helens|Saint Helens,Hood",
+85:"Musala,Rysy,Mulhacen,Stanley|Margherita Peak,Ras Dashen,Huascaran,Whitney,Triglav,Toubkal,Ojos del Salado,Vinson,Puncak Jaya|Carstensz Pyramid,Pico de Orizaba,Damavand,Kinabalu",
+100:"Gerlach|Gerlachovsky stit"}},
+{s:"desert",q:"Name a desert",strip:/ desert$/g,t:{
+10:"Sahara,Gobi,Kalahari,Atacama",
+30:"Arabian,Mojave,Thar,Namib",
+60:"Sonoran,Negev,Patagonian,Great Sandy,Taklamakan,Karakum,Libyan,Chihuahuan,Rub al Khali|Empty Quarter",
+85:"Gibson,Simpson,Kyzylkum,Syrian,Danakil,Nubian,Great Basin,Tenere,Sechura,Ogaden,Lut,Dasht e Kavir|Great Salt Desert,Tanami,Painted,Ordos",
+100:"Sturt Stony"}}
+]},
+{name:"Run 2 · Waters and fire",blurb:"Lakes, seas, straits, volcanoes, capitals and island nations.",prompts:[
+{s:"globe",q:"Name a country that begins with M",t:{
+10:"Mexico",
+30:"Morocco,Malaysia,Mongolia",
+60:"Mali,Madagascar,Malawi,Mozambique,Myanmar|Burma,Moldova,Malta",
+85:"Mauritania,Mauritius,Maldives,Montenegro,Monaco,Micronesia",
+100:"Marshall Islands"}},
+{s:"lake",q:"Name a lake",strip:/^lake | lake$/g,t:{
+10:"Victoria,Superior,Michigan,Huron,Erie,Ontario,Baikal,Titicaca,Geneva,Como,Loch Ness|Ness",
+30:"Tanganyika,Malawi|Nyasa,Garda,Constance,Tahoe,Chad,Ladoga,Lucerne,Windermere,Maggiore,Winnipeg,Great Bear,Great Slave,Nicaragua,Balaton,Onega,Eyre,Aral Sea|Aral",
+60:"Athabasca,Issyk-Kul,Van,Urmia,Toba,Poyang,Qinghai,Vattern,Vanern,Inari,Peipus,Ohrid,Prespa,Skadar,Kivu,Turkana,Albert,Kariba,Nasser,Tonle Sap,Biwa,Taupo,Wakatipu,Bled,Neusiedl,Maracaibo,Lugano,Zurich,Annecy,Balkhash,Edward,Tana",
+85:"Natron,Bangweulu,Kyoga,Rukwa,Manyara,Baringo,Nakuru,Tengiz,Zaysan,Hovsgol|Khuvsgul,Sevan,Mweru,Vostok",
+100:"Hillier"}},
+{s:"skyline",q:"Name a capital city in Europe",t:{
+10:"Paris,London,Rome,Madrid,Berlin",
+30:"Vienna,Prague,Lisbon,Athens,Amsterdam,Brussels,Dublin,Warsaw,Budapest,Stockholm,Oslo,Copenhagen,Helsinki,Bern|Berne,Moscow",
+60:"Bucharest,Sofia,Zagreb,Belgrade,Kyiv|Kiev,Minsk,Riga,Vilnius,Tallinn,Reykjavik,Bratislava,Ljubljana",
+85:"Sarajevo,Skopje,Tirana,Chisinau,Podgorica,Valletta,Luxembourg,Vaduz,Pristina,Monaco,San Marino,Vatican City",
+100:"Andorra la Vella"}},
+{s:"sea",q:"Name a sea",strip:/^sea of | sea$/g,t:{
+10:"Mediterranean,Caribbean,Red,Black,North",
+30:"Baltic,Arabian,South China,Caspian,Dead,Sargasso",
+60:"Coral,Adriatic,Aegean,Yellow,Tasman,Bering,Barents,Irish,Ionian,Norwegian,Sea of Japan|Japan,Okhotsk,White,East China",
+85:"Tyrrhenian,Ligurian,Marmara,Azov,Java,Celebes,Timor,Banda,Arafura,Weddell,Ross,Beaufort,Kara,Sulu,Philippine,Labrador,Greenland,Andaman,Bismarck,Solomon,Salish,Wadden,Alboran,Flores,Savu",
+100:"Laptev"}},
+{s:"island",q:"Name a country in Oceania",t:{
+10:"Australia,New Zealand",
+30:"Fiji,Papua New Guinea",
+60:"Samoa,Tonga,Vanuatu,Solomon Islands",
+85:"Kiribati,Palau,Micronesia,Marshall Islands,Tuvalu",
+100:"Nauru"}},
+{s:"volcano",q:"Name a volcano",strip:/^(mount|mt|volcan) | volcano$/g,t:{
+10:"Vesuvius,Etna,Fuji,Krakatoa,St Helens|Saint Helens",
+30:"Kilauea,Stromboli,Pinatubo,Eyjafjallajokull,Mauna Loa,Mauna Kea,Popocatepetl,Hekla,Teide,Santorini,Tambora,Merapi",
+60:"Cotopaxi,Mayon,Pelee,Rainier,Erebus,Nyiragongo,Sakurajima,Villarrica,Paricutin,Katla,Ruapehu,Taal,Soufriere,Shasta,Hood,Baker,Lassen,Agung,Bromo,Aso,Ontake,Kilimanjaro,Elbrus,Ararat,Damavand,Chimborazo,Cameroon",
+85:"Galeras,Erta Ale,Ol Doinyo Lengai,Ijen,Semeru,Sinabung,Rinjani,Krafla,Askja,Grimsvotn,Surtsey,Lascar,Llaima,Osorno,Nevado del Ruiz|Ruiz,Arenal,Irazu,Poas,Fuego,Santa Maria,Colima,Citlaltepetl|Orizaba,Iliamna,Redoubt,Novarupta,Katmai,Augustine,Pavlof,Tolbachik,Shiveluch,Bezymianny,Karymsky",
+100:"Klyuchevskaya Sopka|Klyuchevskoy|Kliuchevskoi"}},
+{s:"canal",q:"Name a strait or canal",strip:/^(strait|straits|canal|channel|gulf) of | (strait|straits|canal|channel)$/g,t:{
+10:"Panama Canal|Panama,Suez Canal|Suez,Strait of Gibraltar|Gibraltar,English Channel|English",
+30:"Bosphorus|Bosporus,Bering Strait|Bering,Strait of Hormuz|Hormuz,Strait of Malacca|Malacca,Dover,Magellan,Kiel Canal|Kiel,Grand Canal",
+60:"Dardanelles,Torres,Bass,Cook,Taiwan,Mozambique,Erie Canal|Erie,Messina,Corinth Canal|Corinth,Skagerrak,Davis,Denmark",
+85:"Bonifacio,Kattegat,Oresund,Florida,Juan de Fuca,Menai,Otranto,Lombok,Sunda,Korea,Tsugaru,Bab el Mandeb,Welland Canal|Welland,Cabot,Hecate,Johor",
+100:"Palk"}}
+]},
+{name:"Run 3 · Cities and wilds",blurb:"Waterfalls, parks, peninsulas, rivers and African and Asian places.",prompts:[
+{s:"globe",q:"Name a country that begins with S",t:{
+10:"Spain,Sweden,Switzerland,South Africa,Singapore,Saudi Arabia",
+30:"Syria,Serbia,Slovakia,Slovenia,Sudan,South Korea,Somalia,Sri Lanka,Senegal",
+60:"Sierra Leone,South Sudan,Suriname,Samoa,Saint Lucia|St Lucia,Seychelles",
+85:"San Marino,Solomon Islands,Saint Kitts and Nevis|St Kitts and Nevis,Saint Vincent and the Grenadines|St Vincent and the Grenadines",
+100:"Sao Tome and Principe"}},
+{s:"falls",q:"Name a waterfall",strip:/^falls of | falls?$/g,t:{
+10:"Niagara,Victoria,Angel,Iguazu|Iguacu|Iguassu",
+30:"Yosemite,Horseshoe,Gullfoss,Rhine,Bridal Veil",
+60:"Dettifoss,Skogafoss,Seljalandsfoss,Kaieteur,Plitvice,Krka,Sutherland,Havasu,Multnomah,Reichenbach,Kuang Si,Tugela,Jog,Dudhsagar,Nachi,Kegon",
+85:"Trummelbach,Detian,Huangguoshu,Gocta,Murchison|Kabalega,Tis Issat,Khone Phapheng|Khone,Salto Grande,Gavarnie,Staubbach,Rjukan,Voringsfossen,Vettisfossen,Langfoss,Aldeyjarfoss,Godafoss,Hraunfossar,Svartifoss",
+100:"Yumbilla"}},
+{s:"skyline",q:"Name a capital city in Asia",t:{
+10:"Tokyo,Beijing|Peking,Seoul,Bangkok,New Delhi|Delhi",
+30:"Jakarta,Manila,Hanoi,Kuala Lumpur,Singapore,Taipei,Tehran,Baghdad,Kabul,Islamabad,Dhaka,Kathmandu,Riyadh,Pyongyang,Ankara,Damascus,Beirut,Amman",
+60:"Colombo,Naypyidaw|Nay Pyi Taw,Phnom Penh,Vientiane,Ulaanbaatar|Ulan Bator,Tashkent,Astana,Bishkek,Dushanbe,Ashgabat,Yerevan,Tbilisi,Baku,Muscat,Doha,Abu Dhabi,Kuwait City",
+85:"Thimphu,Male,Dili,Sanaa,Manama",
+100:"Bandar Seri Begawan"}},
+{s:"river",q:"Name a river in Europe",strip:/^river | river$/g,t:{
+10:"Thames,Rhine,Danube,Seine,Volga",
+30:"Rhone,Loire,Tiber,Po,Elbe,Oder,Vistula,Dnieper,Don,Ebro,Tagus,Shannon,Severn,Ural,Dniester",
+60:"Douro,Garonne,Meuse,Moselle,Main,Neva,Dvina,Vltava,Sava,Drava,Tisza,Prut,Maritsa,Guadalquivir,Arno,Adige,Inn,Aare,Spree,Weser,Ems,Saone,Marne,Oise,Tyne,Clyde,Trent",
+85:"Narva,Daugava,Neman|Nemunas,Pechora,Kama,Oka,Mures,Struma,Vardar,Drina,Morava,Mur,Lech,Isar,Neckar,Ruhr,Scheldt,Lys,Eider,Tornio,Glomma,Gota",
+100:"Kemijoki"}},
+{s:"globe",q:"Name a country in Africa",t:{
+10:"Egypt,Nigeria,South Africa,Kenya,Morocco,Ethiopia",
+30:"Ghana,Tanzania,Algeria,Libya,Tunisia,Uganda,Senegal,Sudan,Angola,Zimbabwe,Zambia,Madagascar,Cameroon,Namibia,Botswana,Ivory Coast|Cote d'Ivoire,DR Congo|Democratic Republic of the Congo|Congo",
+60:"Mali,Niger,Chad,Mozambique,Malawi,Rwanda,Somalia,Mauritania,Burkina Faso,Benin,Togo,Gabon,Republic of the Congo|Congo-Brazzaville,Liberia,Sierra Leone,Guinea,Gambia,Mauritius,Lesotho,Eswatini|Swaziland,South Sudan,Burundi,Eritrea,Djibouti,Central African Republic,Cape Verde|Cabo Verde",
+85:"Equatorial Guinea,Guinea-Bissau,Seychelles,Sao Tome and Principe",
+100:"Comoros"}},
+{s:"park",q:"Name a national park in the United States",strip:/^(mount|mt) | national park$/g,t:{
+10:"Yellowstone,Yosemite,Grand Canyon",
+30:"Zion,Glacier,Everglades,Arches,Acadia,Rocky Mountain,Olympic,Joshua Tree,Bryce Canyon,Death Valley,Denali,Grand Teton,Great Smoky Mountains|Smoky Mountains|Great Smoky,Sequoia",
+60:"Badlands,Canyonlands,Capitol Reef,Redwood,Shenandoah,Mesa Verde,Rainier,Hot Springs,Carlsbad Caverns,Big Bend,Crater Lake,Haleakala,Hawaii Volcanoes|Hawai'i Volcanoes,Petrified Forest,Saguaro,Mammoth Cave,Kings Canyon",
+85:"Voyageurs,Isle Royale,Congaree,Channel Islands,Pinnacles,Great Basin,Great Sand Dunes,Lassen Volcanic,Wind Cave,Theodore Roosevelt,Biscayne,Dry Tortugas,Katmai,Kobuk Valley",
+100:"Gates of the Arctic"}},
+{s:"peninsula",q:"Name a peninsula",strip:/ peninsula$/g,t:{
+10:"Iberian|Iberia,Korean|Korea,Arabian|Arabia,Scandinavian|Scandinavia,Florida",
+30:"Yucatan,Baja California|Baja,Balkan|Balkans,Kamchatka,Crimea|Crimean,Sinai,Malay,Indochina,Italian|Italy",
+60:"Jutland,Cape York,Labrador,Peloponnese,Gallipoli,Kola,Anatolia,Istria,Shandong,Deccan,Kowloon,Olympic,Brittany,Cornwall,Kenai,Alaska,Gaspe,Cotentin",
+85:"Taymyr,Chukchi,Liaodong,Kintyre,Mani,Chalkidiki,Sithonia,Lizard,Wirral,Jaffna,Kathiawar,Kii,Izu,Noto,Boso,Shimokita",
+100:"Paraguana"}}
+]}
+];
+const LABEL={10:"Common",30:"Familiar",60:"Uncommon",85:"Rare",100:"One in a geogrillion"};
+
+function norm(p,s){
+  s=s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/['\u2019`]/g,"").replace(/[^a-z0-9]+/g," ").trim().replace(/^the /,"");
+  if(p.strip)s=s.replace(p.strip,"").trim();
+  return s;
+}
+function buildMaps(prompts){
+  prompts.forEach(p=>{
+    if(p.map)return;
+    p.map={};
+    Object.keys(p.t).forEach(pts=>p.t[pts].split(",").forEach(entry=>{
+      const names=entry.split("|");
+      names.forEach(n=>{p.map[norm(p,n)]={pts:+pts,name:names[0]};});
+    }));
+  });
+}
+
+/* Autocorrect: closest known answer by edit distance. */
+function lev(a,b){
+  const m=a.length,n=b.length;let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}
+  return prev[n];
+}
+function suggest(p,key){
+  if(key.length<3)return null;
+  let best=null,bd=99;
+  Object.keys(p.map).forEach(k=>{const d=lev(key,k);if(d<bd){bd=d;best=p.map[k];}});
+  return bd<=Math.min(3,Math.max(1,Math.floor(key.length/4)))?best:null;
+}
+
+/* Pixel art: 16x16 scenes. '.' is background. */
+const PAL={B:"#2f80d0",b:"#7cc4f0",G:"#4cae5a",g:"#25703c",S:"#ecc474",D:"#c9953f",N:"#8a5a2b",W:"#f6f6f6",Y:"#f5c93c",R:"#d9503f",K:"#4a5a63",H:"#8493a0"};
+const SKY="#bfe3f5",SPACE="#10222b";
+const GLOBE=["................",".....bbbbbb.....","...bbBBBBBBbb...","..bBBBGGBBBBBb..",".bBBBGGGGBBBBBb.",".bBBGGGGGGBBBBb.","bBBBBGGGGGBBGGBb","bBBBBBGGGBBBGGBb","bBBBBBBGGBBBBGBb","bBBBBBBBBBBBBBBb","bBBBBGGBBBBBBBBb","bBBBGGGGBBBBBBBb",".bBBBGGGGBBBBBb.",".bBBBBGGGBBBBBb.","..bBBBBGGBBBBb..","...bbBBBBBBbb..."];
+const SCENES={
+ globe:{bg:SPACE,rows:GLOBE},
+ river:{bg:SKY,rows:["GGGGGGBBGGGGGGGG","GGGGGBBBGGGGGGGG","GGGGGBBGGGGgGGGG","GGGGBBGGGGGGGGGG","GGGBBBGGGGGGGgGG","GGGGBBBBGGGGGGGG","GGGGGGBBBBGGGGGG","GGgGGGGGBBBGGGGG","GGGGGGGGGBBGGGGG","GGGGGGGGBBBGGGGG","GGGGGGGBBBGGGGGG","GGGGGGBBBGGGGGgG","GGGGGBBBBBGGGGGG","GGGGBBBBBBBGGGGG","GGGBBBBBBBBBGGGG","GGBBBBBBBBBBBBGG"]},
+ skyline:{bg:SKY,rows:["................","........R.......","........R.......",".......KKK......",".......KYK...KK.","..KK...KKK...KK.","..KY...KYK.K.KY.","..KK.K.KKK.KKKK.","..KYKKKKYKKKKYK.","..KKKKKKKKKKKKK.","..KYKKYKKYKKKKK.","..KKKKKKKKKKYKK.","..KKYKKKKKKKKKK.","..KKKKKKKKKKKKK.","GGGGGGGGGGGGGGGG","gggggggggggggggg"]},
+ island:{bg:SKY,rows:["................",".......gg.......",".....gggggg.....","....gggNgggg....","...ggg.N..ggg...",".......N........",".......N........","......NN........","......N.........","....SSSSSSS.....","..SSSSSSSSSSS...","BBSSSSSSSSSSSBBB","BBBBBBBBBBBBBBBB","bBBBBBbBBBBBbBBB","BBBbBBBBBBbBBBBB","BBBBBBBBBBBBBBBB"]},
+ flag:{bg:SKY,rows:["GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGKRRRRGGGGGG","GGGGGKRWWRGGGGGG","GGGGGKRRRRGGGGGG","GGGGGKGGGGGGGGGG","GGGGGKGGGGGGGGGG","GGGGGKGGGGGGGGGG","GGGGGKGGGGGGGGGG","GGGGGKGGGGGGGGGG","GGGGKKKGGGGGGGGG","GGGGGGGGGGGGGGGG","NGNGNGNGNGNGNGNG","SSSSSSSSSSSSSSSS","SSSSSSSSSSSSSSSS","SSSSSSSSSSSSSSSS"]},
+ mountain:{bg:SKY,rows:["...........YY...","...........YY...",".......W........","......WWW...W...",".....WWWWW.WWW..","....WHWWWHWWWWW.","...HHHHWHHHHWHH.","..HHHHHHHHHHHHHH",".HHHHHHHHHHHHHHH","HHHHHHHHHHHHHHHH","gggHHHHHHHHggHHH","GGggggggggggGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG"]},
+ desert:{bg:SKY,rows:[".............YY.",".............YY.","................",".....g..........",".....g.g........","...g.g.g........","...g.ggg........","...ggg.g........",".....gg.........",".....g..........","SSS..g.....SSSSS","SSSSSSS.SSSSSSSS","SSSSSSSSSSSSSSSS","SSSDSSSSSSSSDSSS","SSSSSSSSSSSSSSSS","SSDSSSSSSDSSSSSS"]},
+ lake:{bg:SKY,rows:["GGGGGGGGGGGGGGGG","GgGGGGGGGGGGGgGG","GGGGGBBBBBGGGGGG","GGGBBBBBBBBBGGGG","GGBBBbbBBBBBBGGG","GGBBBBBBBBBBBBGG","GGBBBBBBBBbBBBGG","GGBBBBBbBBBBBBGG","GGGBBBBBBBBBBGGG","GGGGBBBBBBBBGGGG","GGGGGGBBBBGGGGGG","GGgGGGGGGGGGGGGG","GGGGGGGGGGGgGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG"]},
+ sea:{bg:SKY,rows:["................",".......W........","......WW........",".....WWW........","....WWWW........","...WWWWW........",".......N........","...NNNNNNNNN....","....NNNNNNN.....","BBBBBBBBBBBBBBBB","BbBBBBBBbBBBBBBB","BBBBBbBBBBBBBbBB","BBBBBBBBBBBBBBBB","BBbBBBBBBbBBBBBB","BBBBBBBBBBBBBBBB","BBBBBBBbBBBBBBBB"]},
+ volcano:{bg:SKY,rows:["...........R....","..........R.....",".........Y.R....",".......NNNN.....","......NNNNNN....",".....NNRNNRNN...","....NNNNNNNNNN..","...NNNNNNNNNNNN.","..NNNNNNNNNNNNNN",".NNNNNNNNNNNNNNN","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG"]},
+ canal:{bg:SKY,rows:["GGGGGBBBBBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBbBBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBRRBBGGGGG","GGGGGBBRRBBGGGGG","GGGGGBBWWBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBBBbBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBBBBBGGGGG","GGGGGBBBBBBGGGGG"]},
+ falls:{bg:SKY,rows:["GGGGHHHHHHHHGGGG","GGGGHWWWWWWHGGGG","GGGGHWbWWbWHGGGG","GGGGHWWWWWWHGGGG","GGGGHWbWWWWHGGGG","GGGGHWWWbWWHGGGG","GGGGHWWWWWWHGGGG","GGGGHWbWWbWHGGGG","GGGGHWWWWWWHGGGG","GGGBBWWWWWWBBGGG","GGBBBBWbWWBBBBGG","GGBBBBBBBBBBBBGG","BBBBBBBBBBBBBBBB","BBBBBBBbBBBBBBBB","BBBBBBBBBBBBBBBB","BBBBBBBBBBBBBBBB"]},
+ park:{bg:SKY,rows:["................",".......g........","......ggg.......",".....ggggg..g...","......ggg..ggg..",".....ggggg.gggg.","....ggggggggggg.","......N...N.....","......N...N.....","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG"]},
+ peninsula:{bg:SKY,rows:["BBBBGGGGGGGGBBBB","BBBBGGGGGGGGBBBB","BBBBBGGGGGGBBBBB","BBBBBGGGGGGBBBBB","BBBBBBGGGGBBBBBB","BBBBBBGGGGBBBBBB","BBBBBBBGGBBBBBBB","BBBBBBBGGBBBBBBB","BBBBBBBGgBBBBBBB","BBBBBBBGSBBBBBBB","BBBBBBBBBBBBBBBB","BBbBBBBBBBBbBBBB","BBBBBBBBBBBBBBBB","BBBBBbBBBBBBBBBB","BBBBBBBBBBBBBBBB","BBBBBBBBBBBbBBBB"]}
+};
+function drawScene(cv,key,noBg){
+  const sp=SCENES[key],c=cv.getContext("2d");c.clearRect(0,0,16,16);
+  if(sp.bg&&!noBg){c.fillStyle=sp.bg;c.fillRect(0,0,16,16);}
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){const ch=(sp.rows[y]||"")[x];if(ch&&PAL[ch]){c.fillStyle=PAL[ch];c.fillRect(x,y,1,1);}}
+}
+
+const $=id=>document.getElementById(id);
+drawScene($("logo"),"globe",true);
+let run=null,PROMPTS=null,res=[],fbShown=false;
+
+/* Run picker */
+RUNS.forEach((r,k)=>{
+  const li=document.createElement("li"),b=document.createElement("button");
+  b.type="button";b.className="run";
+  const cv=document.createElement("canvas");cv.width=16;cv.height=16;cv.setAttribute("aria-hidden","true");
+  drawScene(cv,r.prompts[1].s);
+  const d=document.createElement("div"),t=document.createElement("b"),s=document.createElement("span");
+  t.textContent=r.name;s.textContent=r.blurb+" 7 prompts, up to 700 points.";
+  d.append(t,s);b.append(cv,d);li.appendChild(b);$("runs").appendChild(li);
+  b.addEventListener("click",()=>{choose(k);snap();$("answer").focus();});
+});
+function choose(k,saved){run=k;PROMPTS=RUNS[k].prompts;buildMaps(PROMPTS);res=saved||[];fbShown=false;render();}
+function snap(){window.claude?.hot?.snapshot(()=>({run,res}));}
+const sum=()=>res.reduce((t,r)=>t+r.pts,0);
+
+function render(){
+  const picking=run===null;
+  $("pick").hidden=!picking;$("status").hidden=picking;
+  if(picking){$("game").hidden=true;$("end").hidden=true;return;}
+  const i=res.length,done=i>=PROMPTS.length;
+  $("score").textContent=sum();
+  $("dots").innerHTML=PROMPTS.map((_,k)=>'<li class="'+(k<i?"done":k===i?"now":"")+'"></li>').join("");
+  $("game").hidden=done;$("end").hidden=!done;
+  $("step").textContent=done?"Finished":"Prompt "+(i+1)+" of "+PROMPTS.length;
+  if(done){
+    $("total").textContent=sum();
+    $("list").innerHTML="";
+    res.forEach((r,k)=>{
+      const li=document.createElement("li");if(r.pts===100)li.className="top";
+      const d=document.createElement("details"),s=document.createElement("summary");
+      const q=document.createElement("span"),a=document.createElement("span"),p=document.createElement("span");
+      q.className="q";q.textContent=PROMPTS[k].q;a.className="a";a.textContent=r.a||"Skipped";p.className="p";p.textContent=r.pts;
+      s.append(q,a,p);
+      const dl=document.createElement("dl");dl.className="tiers";
+      Object.keys(PROMPTS[k].t).sort((x,y)=>y-x).forEach(pts=>{
+        const row=document.createElement("div");row.className="t"+pts;
+        const dt=document.createElement("dt"),dd=document.createElement("dd");
+        dt.textContent=pts;
+        PROMPTS[k].t[pts].split(",").forEach((e,n)=>{
+          const nm=e.split("|")[0];if(n)dd.append(", ");
+          const sp=document.createElement("span");sp.textContent=nm;
+          if(r.a&&nm===r.a)sp.className="you";dd.appendChild(sp);
+        });
+        row.append(dt,dd);dl.appendChild(row);
+      });
+      d.append(s,dl);li.appendChild(d);$("list").appendChild(li);
+    });
+    return;
+  }
+  $("prompt").textContent=PROMPTS[i].q;
+  drawScene($("art"),PROMPTS[i].s);
+  $("fb").hidden=!fbShown;
+  $("form").style.display=fbShown?"none":"flex";
+  $("msg").textContent="";
+}
+function finish(pts,name){
+  res.push({a:name,pts});fbShown=true;
+  const i=res.length,last=i===PROMPTS.length;
+  $("fb").className="fb"+(pts===100?" top":"");
+  $("fb-pts").textContent="+"+pts;
+  $("fb-text").textContent=pts?name+" is "+LABEL[pts].toLowerCase()+".":"Skipped, no points.";
+  $("next").textContent=last?"See results":"Next prompt";
+  $("score").textContent=sum();
+  $("form").style.display="none";$("fb").hidden=false;$("msg").textContent="";
+  $("dots").innerHTML=PROMPTS.map((_,k)=>'<li class="'+(k<i?"done":"")+'"></li>').join("");
+  $("step").textContent="Prompt "+i+" of "+PROMPTS.length;
+  $("next").focus();snap();
+}
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v=$("answer").value,p=PROMPTS[res.length];
+  if(!v.trim()){$("msg").textContent="Type an answer, or skip for 0 points.";return;}
+  const hit=p.map[norm(p,v)];
+  if(!hit){
+    const sg=suggest(p,norm(p,v)),m=$("msg");
+    if(sg){
+      m.textContent="Not recognised. Did you mean "+sg.name+"?";
+      const b=document.createElement("button");b.type="button";b.className="sug";b.textContent="Use "+sg.name;
+      b.addEventListener("click",()=>{$("answer").value="";finish(sg.pts,sg.name);});
+      m.appendChild(b);
+    }else m.textContent="Not recognised. Check the spelling, try another answer, or skip for 0 points.";
+    return;
+  }
+  $("answer").value="";finish(hit.pts,hit.name);
+});
+$("skip").addEventListener("click",()=>{$("answer").value="";finish(0,"");});
+$("next").addEventListener("click",()=>{fbShown=false;render();snap();if(res.length<PROMPTS.length)$("answer").focus();});
+$("again").addEventListener("click",()=>{choose(run);snap();$("answer").focus();});
+$("other").addEventListener("click",()=>{run=null;PROMPTS=null;res=[];render();snap();});
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>{if(d&&d.run!=null&&RUNS[d.run])choose(d.run,d.res);else render();});else render();
+</script>
+</body>
+</html>
